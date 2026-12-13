@@ -145,6 +145,62 @@ app.put("/lessons/:id", async (req, res) => {
     });
 });
 
+
+// Search lessons by subject, location, price or availability
+app.get("/search", async (req, res) => {
+    const query = String(req.query.q || "").trim().toLowerCase();
+    const lessons = await db.collection("lesson").find({}).toArray();
+
+    let results = lessons.filter(lesson =>
+        [lesson.topic, lesson.location, lesson.price, lesson.space]
+            .some(value => String(value).toLowerCase().includes(query))
+    );
+
+    if (req.query.teacher) {
+        const teacher = await db.collection("teacher").findOne({
+            id: Number(req.query.teacher)
+        });
+
+        results = teacher
+            ? results.filter(lesson => teacher.lessonIDs.includes(lesson.id))
+            : [];
+    }
+
+    res.json(results);
+});
+
+// Retrieve all teachers
+app.get("/teachers", async (req, res) => {
+    const teachers = await db.collection("teacher").find({}).toArray();
+    res.json(teachers);
+});
+
+// Count purchased spaces for a lesson
+app.get("/enrolment/:lessonid", async (req, res) => {
+    const id = Number(req.params.lessonid);
+
+    if (!Number.isInteger(id)) {
+        return res.status(400).json({message: "Invalid lesson ID"});
+    }
+
+    const lesson = await db.collection("lesson").findOne({id});
+
+    if (!lesson) {
+        return res.status(404).json({message: "Lesson not found"});
+    }
+
+    const orders = await db.collection("order")
+        .find({lessonIDs: id}).toArray();
+
+    let enrolment = 0;
+
+    for (const order of orders) {
+        enrolment += order.lessonIDs.filter(item => item === id).length;
+    }
+
+    res.json({lessonId: id, enrolment});
+});
+
 // Error handler
 app.use((error, req, res, next) => {
     res.status(500).json({
