@@ -78,6 +78,13 @@ app.post("/orders", async (req, res) => {
         return res.status(400).json({message: "Unknown lesson ID"});
     }
 
+    for (const lesson of existingLessons) {
+        const requested = lessonIDs.filter(id => id === lesson.id).length;
+        if (!Number.isInteger(lesson.space) || lesson.space < requested) {
+            return res.status(409).json({message: "Not enough available spaces"});
+        }
+    }
+
     const order = {
         name,
         phone,
