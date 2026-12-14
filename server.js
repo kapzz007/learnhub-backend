@@ -7,7 +7,7 @@ const { MongoClient } = require("mongodb");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const client = new MongoClient(process.env.MONGODB_URI);
+let client;
 
 let db;
 
@@ -246,9 +246,14 @@ app.use((error, req, res, next) => {
 
 // Connect MongoDB and start server
 async function startServer() {
+    if (!process.env.MONGODB_URI) {
+        console.error("MONGODB_URI is not configured");
+        process.exitCode = 1;
+        return;
+    }
 
     try {
-
+        client = new MongoClient(process.env.MONGODB_URI);
         await client.connect();
 
         db = client.db("learnhub");
@@ -262,6 +267,8 @@ async function startServer() {
     } catch (error) {
 
         console.error("Database connection failed");
+        process.exitCode = 1;
+        if (client) await client.close().catch(() => {});
 
     }
 }
