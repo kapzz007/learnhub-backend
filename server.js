@@ -49,6 +49,10 @@ app.get("/lessons", async (req, res) => {
 // POST - Save a new order
 app.post("/orders", async (req, res) => {
 
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return res.status(400).json({message: "JSON order object required"});
+    }
+
     const { name, phone, lessonIDs, space } = req.body;
 
     if (
@@ -58,7 +62,7 @@ app.post("/orders", async (req, res) => {
         !/^[0-9]+$/.test(phone) ||
         !Array.isArray(lessonIDs) ||
         lessonIDs.length === 0 ||
-        !lessonIDs.every(id => Number.isInteger(id)) ||
+        !lessonIDs.every(id => Number.isInteger(id) && id > 0) ||
         space !== lessonIDs.length
     ) {
         return res.status(400).json({
