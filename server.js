@@ -170,7 +170,13 @@ app.put("/lessons/:id", async (req, res) => {
 
 // Search lessons by subject, location, price or availability
 app.get("/search", async (req, res) => {
-    const query = String(req.query.q || "").trim().toLowerCase();
+    const {q = "", teacher = ""} = req.query;
+    if (typeof q !== "string" || q.length > 200 ||
+        typeof teacher !== "string" ||
+        (teacher !== "" && (!/^\d+$/.test(teacher) || Number(teacher) <= 0))) {
+        return res.status(400).json({message: "Invalid search parameters"});
+    }
+    const query = q.trim().toLowerCase();
     const lessons = await db.collection("lesson").find({}).toArray();
 
     let results = lessons.filter(lesson =>
@@ -178,13 +184,13 @@ app.get("/search", async (req, res) => {
             .some(value => String(value).toLowerCase().includes(query))
     );
 
-    if (req.query.teacher) {
-        const teacher = await db.collection("teacher").findOne({
-            id: Number(req.query.teacher)
+    if (teacher !== "") {
+        const teacherRecord = await db.collection("teacher").findOne({
+            id: Number(teacher)
         });
 
-        results = teacher
-            ? results.filter(lesson => teacher.lessonIDs.includes(lesson.id))
+        results = teacherRecord
+            ? results.filter(lesson => teacherRecord.lessonIDs.includes(lesson.id))
             : [];
     }
 
