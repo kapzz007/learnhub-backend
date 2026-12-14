@@ -113,10 +113,13 @@ app.put("/lessons/:id", async (req, res) => {
     ];
 
     const updates = req.body;
+    if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
+        return res.status(400).json({message: "JSON update object required"});
+    }
     const fields = Object.keys(updates);
 
     if (
-        !Number.isInteger(id) ||
+        !Number.isInteger(id) || id <= 0 ||
         fields.length === 0 ||
         !fields.every(field => allowed.includes(field))
     ) {
@@ -135,7 +138,7 @@ app.put("/lessons/:id", async (req, res) => {
                 });
             }
         } else if (field === "price") {
-            if (typeof value !== "number" || value < 0) {
+            if (!Number.isFinite(value) || value < 0) {
                 return res.status(400).json({
                     message: "Invalid price"
                 });
