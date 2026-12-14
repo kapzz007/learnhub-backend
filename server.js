@@ -70,6 +70,14 @@ app.post("/orders", async (req, res) => {
         });
     }
 
+    const uniqueIDs = [...new Set(lessonIDs)];
+    const existingLessons = await db.collection("lesson")
+        .find({id: {$in: uniqueIDs}}).toArray();
+
+    if (uniqueIDs.some(id => !existingLessons.some(lesson => lesson.id === id))) {
+        return res.status(400).json({message: "Unknown lesson ID"});
+    }
+
     const order = {
         name,
         phone,
