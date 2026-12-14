@@ -229,11 +229,19 @@ app.get("/enrolment/:lessonid", async (req, res) => {
     res.json({lessonId: id, enrolment});
 });
 
+// Unknown routes
+app.use((req, res) => {
+    res.status(404).json({message: "Route not found"});
+});
+
 // Error handler
 app.use((error, req, res, next) => {
-    res.status(500).json({
-        message: "Server error"
-    });
+    if (res.headersSent) return next(error);
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({message: "Invalid JSON body"});
+    }
+    console.error("Request failed:", error.name || "Error");
+    res.status(500).json({message: "Server error"});
 });
 
 // Connect MongoDB and start server
